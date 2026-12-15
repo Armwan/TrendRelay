@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-label="TrendRelay Four Reusable n8n Workflows">
+  <rect width="1120" height="420" rx="14" fill="#0F172A"/>
+  <rect x="1" y="1" width="1118" height="418" rx="13" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <text x="32" y="38" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="19" font-weight="700">Reusable n8n Workflow Suite (Zero Direct Telegram Credentials)</text>
+  <text x="32" y="60" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">All workflows ship inactive with schedules disabled, retryOnFail: false, UTC timezone, 180s timeout, and payload persistence disabled</text>
+
+  <!-- WF-01 -->
+  <g transform="translate(32, 84)">
+    <rect width="1056" height="72" rx="10" fill="#132238" stroke="#38BDF8" stroke-opacity="0.6"/>
+    <text x="18" y="28" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">WF-01  NEWS PUBLISHER  (11 nodes)</text>
+    <text x="840" y="28" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">workflows/news-publisher.json</text>
+    <g transform="translate(18, 38)" font-family="ui-monospace, monospace" font-size="10.5" fill="#E2E8F0">
+      <rect x="0" y="0" width="128" height="24" rx="5" fill="#1E293B"/><text x="64" y="16" text-anchor="middle">Manual / Schedule</text>
+      <text x="135" y="16" fill="#38BDF8">→</text>
+      <rect x="148" y="0" width="126" height="24" rx="5" fill="#1E293B"/><text x="211" y="16" text-anchor="middle">Config &amp; Gates</text>
+      <text x="281" y="16" fill="#38BDF8">→</text>
+      <rect x="294" y="0" width="126" height="24" rx="5" fill="#1E293B"/><text x="357" y="16" text-anchor="middle">Native RSS Read</text>
+      <text x="427" y="16" fill="#38BDF8">→</text>
+      <rect x="440" y="0" width="174" height="24" rx="5" fill="#1E293B"/><text x="527" y="16" text-anchor="middle">Normalize &amp; Batch (≤25)</text>
+      <text x="621" y="16" fill="#38BDF8">→</text>
+      <rect x="634" y="0" width="188" height="24" rx="5" fill="#0F2942" stroke="#38BDF8"/><text x="728" y="16" text-anchor="middle" fill="#7DD3FC">POST /v1/publish</text>
+      <text x="829" y="16" fill="#38BDF8">→</text>
+      <rect x="842" y="0" width="178" height="24" rx="5" fill="#132A2E" stroke="#14B8A6"/><text x="931" y="16" text-anchor="middle" fill="#5EEAD4">Validate &amp; Metrics</text>
+    </g>
+  </g>
+
+  <!-- WF-02 -->
+  <g transform="translate(32, 170)">
+    <rect width="1056" height="72" rx="10" fill="#181C2B" stroke="#F59E0B" stroke-opacity="0.5"/>
+    <text x="18" y="28" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="12" font-weight="700">WF-02  ERROR HANDLER  (4 nodes)</text>
+    <text x="848" y="28" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">workflows/error-handler.json</text>
+    <g transform="translate(18, 38)" font-family="ui-monospace, monospace" font-size="10.5" fill="#E2E8F0">
+      <rect x="0" y="0" width="144" height="24" rx="5" fill="#1E293B"/><text x="72" y="16" text-anchor="middle">Native Error Trigger</text>
+      <text x="152" y="16" fill="#FBBF24">→</text>
+      <rect x="166" y="0" width="234" height="24" rx="5" fill="#1E293B"/><text x="283" y="16" text-anchor="middle">Sanitize &amp; 1h Throttle (No Raw Errors)</text>
+      <text x="408" y="16" fill="#FBBF24">→</text>
+      <rect x="422" y="0" width="240" height="24" rx="5" fill="#1E293B"/><text x="542" y="16" text-anchor="middle">Insert Sanitized Incident Row</text>
+      <text x="670" y="16" fill="#64748B">→</text>
+      <rect x="684" y="0" width="246" height="24" rx="5" fill="#1E293B" stroke="#64748B" stroke-dasharray="4 3"/><text x="807" y="16" text-anchor="middle" fill="#94A3B8">Optional Alert (Disabled Default)</text>
+    </g>
+  </g>
+
+  <!-- WF-03 -->
+  <g transform="translate(32, 256)">
+    <rect width="1056" height="72" rx="10" fill="#132238" stroke="#14B8A6" stroke-opacity="0.55"/>
+    <text x="18" y="28" fill="#5EEAD4" font-family="ui-monospace, monospace" font-size="12" font-weight="700">WF-03  RETENTION MAINTENANCE  (6 nodes)</text>
+    <text x="794" y="28" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">workflows/retention-maintenance.json</text>
+    <g transform="translate(18, 38)" font-family="ui-monospace, monospace" font-size="10.5" fill="#E2E8F0">
+      <rect x="0" y="0" width="144" height="24" rx="5" fill="#1E293B"/><text x="72" y="16" text-anchor="middle">Manual / Hourly Cron</text>
+      <text x="152" y="16" fill="#14B8A6">→</text>
+      <rect x="166" y="0" width="218" height="24" rx="5" fill="#1E293B"/><text x="275" y="16" text-anchor="middle">Maintenance Gate + Window</text>
+      <text x="392" y="16" fill="#14B8A6">→</text>
+      <rect x="406" y="0" width="176" height="24" rx="5" fill="#1E293B"/><text x="494" y="16" text-anchor="middle">Prepare Request (≤10)</text>
+      <text x="590" y="16" fill="#14B8A6">→</text>
+      <rect x="604" y="0" width="216" height="24" rx="5" fill="#0F2942" stroke="#38BDF8"/><text x="712" y="16" text-anchor="middle" fill="#7DD3FC">POST /v1/retention/run</text>
+      <text x="828" y="16" fill="#14B8A6">→</text>
+      <rect x="842" y="0" width="178" height="24" rx="5" fill="#132A2E" stroke="#14B8A6"/><text x="931" y="16" text-anchor="middle" fill="#5EEAD4">Validate Retired IDs</text>
+    </g>
+  </g>
+
+  <!-- WF-04 -->
+  <g transform="translate(32, 342)">
+    <rect width="1056" height="62" rx="10" fill="#161E2E" stroke="#64748B" stroke-opacity="0.6"/>
+    <text x="18" y="25" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12" font-weight="700">WF-04  SYNTHETIC SMOKE TEST  (4 nodes)</text>
+    <text x="802" y="25" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">workflows/telegram-smoke-test.json</text>
+    <g transform="translate(18, 33)" font-family="ui-monospace, monospace" font-size="10.5" fill="#E2E8F0">
+      <rect x="0" y="0" width="136" height="22" rx="5" fill="#1E293B"/><text x="68" y="15" text-anchor="middle">Manual Trigger</text>
+      <text x="144" y="15" fill="#94A3B8">→</text>
+      <rect x="158" y="0" width="270" height="22" rx="5" fill="#1E293B"/><text x="293" y="15" text-anchor="middle">Build Manifest Synthetic Batch (p921–p923)</text>
+      <text x="436" y="15" fill="#94A3B8">→</text>
+      <rect x="450" y="0" width="224" height="22" rx="5" fill="#0F2942" stroke="#38BDF8"/><text x="562" y="15" text-anchor="middle" fill="#7DD3FC">POST /v1/publish (synthetic:true)</text>
+      <text x="682" y="15" fill="#94A3B8">→</text>
+      <rect x="696" y="0" width="224" height="22" rx="5" fill="#132A2E" stroke="#14B8A6"/><text x="808" y="15" text-anchor="middle" fill="#5EEAD4">Verify Synthetic Result</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Techmeme Synthetic Fixture</title>
+<link>https://www.techmeme.com/</link>
+<description>Synthetic RSS 2.0 fixture for TrendRelay local verification</description>
+<language>en-us</language>
+<pubDate>Mon, 14 Dec 2026 11:45:00 -0500</pubDate>
+<lastBuildDate>Mon, 14 Dec 2026 11:45:00 -0500</lastBuildDate>
+<item>
+  <title>Synthetic Techmeme Headline &lt;demo&gt; &amp; Release Notes (Alex Example/Example Tech)</title>
+  <link>https://www.techmeme.com/261214/p01#a261214p01</link>
+  <description>&lt;P&gt;&lt;A href="https://www.techmeme.com/261214/p01#a261214p01" TITLE="Techmeme permalink"&gt;Permalink&lt;/A&gt; &lt;BR&gt;&lt;SPAN STYLE="font-size:1.3em;"&gt;&lt;B&gt;&lt;A href="https://example.com/news/synthetic-release?id=42&amp;amp;utm_source=techmeme"&gt;Synthetic Techmeme Headline&lt;/A&gt;&lt;/B&gt;&lt;/SPAN&gt;&lt;/P&gt;</description>
+  <pubDate>Mon, 14 Dec 2026 11:30:00 -0500</pubDate>
+  <guid>https://www.techmeme.com/261214/p01#a261214p01</guid>
+</item>
+<item>
+  <title>Synthetic Techmeme Roundup Without External Article Link (Example Newsroom)</title>
+  <link>https://www.techmeme.com/261214/p02#a261214p02</link>
+  <description>&lt;P&gt;&lt;A href="https://www.techmeme.com/261214/p02#a261214p02" TITLE="Techmeme permalink"&gt;Permalink&lt;/A&gt; Synthetic summary without a primary external bold headline link.&lt;/P&gt;</description>
+  <pubDate>Mon, 14 Dec 2026 11:00:00 -0500</pubDate>
+  <guid>https://www.techmeme.com/261214/p02#a261214p02</guid>
+</item>
+</channel>
+</rss>

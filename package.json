@@ -1,0 +1,22 @@
+{
+  "name": "trendrelay",
+  "version": "0.9.0-beta.1",
+  "private": true,
+  "description": "A transactional, concurrency-safe RSS-to-Telegram automation framework using n8n, Cloudflare Workers, and SQLite-backed Durable Objects.",
+  "license": "MIT",
+  "author": "Arman Mirzaei",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Armwan/TrendRelay.git"
+  },
+  "scripts": {
+    "build": "node scripts/build-workflows.js",
+    "test": "node --test --test-isolation=none tests/*.test.js",
+    "test:coordinator": "npm --prefix coordinator test",
+    "security": "node scripts/security-scan.js",
+    "check:workflows": "node scripts/build-workflows.js && git diff --exit-code workflows/"
+  },
+  "engines": {
+    "node": ">=22.8"
+  }
+}

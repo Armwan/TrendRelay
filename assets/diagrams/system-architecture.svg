@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-label="TrendRelay System Architecture">
+  <rect width="1160" height="520" rx="14" fill="#0F172A"/>
+  <rect x="1" y="1" width="1158" height="518" rx="13" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="32" y="40" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700">TrendRelay System Architecture</text>
+  <text x="32" y="62" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">Strict separation between stateless workflow orchestration (n8n) and authoritative transactional mutation ownership (Cloudflare Durable Object)</text>
+
+  <!-- Column 1: Source -->
+  <g transform="translate(32, 92)">
+    <rect width="184" height="390" rx="10" fill="#111C31" stroke="#334155"/>
+    <text x="16" y="28" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">1. SOURCE LAYER</text>
+    <rect x="16" y="50" width="152" height="110" rx="8" fill="#1E293B" stroke="#475569"/>
+    <text x="92" y="84" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">Official RSS Feed</text>
+    <text x="92" y="106" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">feed.xml (RSS 2.0)</text>
+    <text x="92" y="128" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Read-only acquisition</text>
+    <text x="92" y="144" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">No scraping / no AI</text>
+
+    <rect x="16" y="190" width="152" height="106" rx="8" fill="#1E293B" stroke="#475569" stroke-dasharray="4 3"/>
+    <text x="92" y="220" text-anchor="middle" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Synthetic Fixtures</text>
+    <text x="92" y="242" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10.5">example.com / p9xx</text>
+    <text x="92" y="264" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Default QA &amp; smoke</text>
+    <text x="92" y="280" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">manifest validation</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M218 200 L248 200" stroke="#38BDF8" stroke-width="2"/>
+  <polygon points="248,195 258,200 248,205" fill="#38BDF8"/>
+
+  <!-- Column 2: n8n Orchestration -->
+  <g transform="translate(260, 92)">
+    <rect width="268" height="390" rx="10" fill="#111C31" stroke="#334155"/>
+    <text x="16" y="28" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">2. ORCHESTRATION (n8n)</text>
+
+    <rect x="16" y="46" width="236" height="72" rx="8" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.5"/>
+    <text x="28" y="68" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">WF-01 News Publisher</text>
+    <text x="28" y="86" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">RSS Read → Normalize → Filter</text>
+    <text x="28" y="102" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="10.5">POST /v1/publish (≤25 candidates)</text>
+
+    <rect x="16" y="130" width="236" height="64" rx="8" fill="#1E293B" stroke="#475569"/>
+    <text x="28" y="152" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">WF-03 Retention Maintenance</text>
+    <text x="28" y="170" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Hourly TTL check + operating gate</text>
+    <text x="28" y="185" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="10.5">POST /v1/retention/run</text>
+
+    <rect x="16" y="206" width="236" height="58" rx="8" fill="#1E293B" stroke="#475569"/>
+    <text x="28" y="228" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">WF-04 Synthetic Smoke Test</text>
+    <text x="28" y="246" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Manual manifest QA via Coordinator</text>
+
+    <rect x="16" y="276" width="236" height="60" rx="8" fill="#1E293B" stroke="#F59E0B" stroke-opacity="0.5"/>
+    <text x="28" y="298" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">WF-02 Error Handler</text>
+    <text x="28" y="316" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Sanitized incident log (alert off)</text>
+
+    <rect x="16" y="348" width="236" height="28" rx="6" fill="#0B1220" stroke="#334155"/>
+    <text x="134" y="366" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10.5">Cred: COORDINATOR_API_KEY only</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M530 220 L566 220" stroke="#38BDF8" stroke-width="2"/>
+  <polygon points="566,215 576,220 566,225" fill="#38BDF8"/>
+  <text x="553" y="208" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="9.5">HTTPS</text>
+
+  <!-- Column 3: Cloudflare Coordinator -->
+  <g transform="translate(578, 92)">
+    <rect width="346" height="390" rx="10" fill="#0E2239" stroke="#38BDF8" stroke-width="1.6"/>
+    <text x="16" y="28" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">3. AUTHORITATIVE MUTATION BOUNDARY</text>
+    <text x="16" y="46" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Cloudflare Worker + Single Named SQLite Durable Object</text>
+
+    <rect x="16" y="60" width="314" height="58" rx="8" fill="#162D48" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <text x="28" y="81" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="600">Edge Security &amp; Validation Gate</text>
+    <text x="28" y="99" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="10">Routine/Admin Auth · ±300s Skew · 32 KB Cap · Window</text>
+
+    <rect x="16" y="130" width="314" height="114" rx="8" fill="#162D48" stroke="#14B8A6" stroke-opacity="0.6"/>
+    <text x="28" y="152" fill="#5EEAD4" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="600">Durable Object State Machine (Single Writer)</text>
+    <text x="28" y="172" fill="#E2E8F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Singleton mutation_guard + generation fencing</text>
+    <text x="28" y="190" fill="#E2E8F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Scoped idempotency (request_id + route + SHA-256)</text>
+    <text x="28" y="208" fill="#E2E8F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Bounded candidate scan (25 → max 3 published)</text>
+    <text x="28" y="226" fill="#E2E8F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Fail-closed halt on uncertain delivery / delete</text>
+
+    <rect x="16" y="256" width="314" height="74" rx="8" fill="#0B1220" stroke="#334155"/>
+    <text x="28" y="277" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="600">Embedded SQLite (transactionSync)</text>
+    <text x="28" y="297" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10.5">publications (UNIQUE post_id, article_key, msg_id)</text>
+    <text x="28" y="315" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10.5">mutation_guard · idempotency_requests · audit</text>
+
+    <rect x="16" y="342" width="314" height="34" rx="6" fill="#132A2E" stroke="#14B8A6" stroke-opacity="0.5"/>
+    <text x="173" y="363" text-anchor="middle" fill="#5EEAD4" font-family="ui-monospace, monospace" font-size="10.5">Isolated Secrets: TELEGRAM_BOT_TOKEN + ADMIN_KEY</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <path d="M926 220 L958 220" stroke="#14B8A6" stroke-width="2"/>
+  <polygon points="958,215 968,220 958,225" fill="#14B8A6"/>
+
+  <!-- Column 4: External Delivery -->
+  <g transform="translate(970, 92)">
+    <rect width="158" height="390" rx="10" fill="#111C31" stroke="#14B8A6" stroke-opacity="0.6"/>
+    <text x="14" y="28" fill="#14B8A6" font-family="ui-monospace, monospace" font-size="11" font-weight="700">4. DELIVERY</text>
+
+    <rect x="14" y="58" width="130" height="122" rx="8" fill="#132A2E" stroke="#14B8A6"/>
+    <text x="79" y="88" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="600">Telegram</text>
+    <text x="79" y="106" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13.5" font-weight="600">Bot API</text>
+    <text x="79" y="130" text-anchor="middle" fill="#5EEAD4" font-family="ui-monospace, monospace" font-size="10">sendMessage</text>
+    <text x="79" y="146" text-anchor="middle" fill="#5EEAD4" font-family="ui-monospace, monospace" font-size="10">deleteMessage</text>
+    <text x="79" y="166" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">No redirects · 10s</text>
+
+    <rect x="14" y="210" width="130" height="122" rx="8" fill="#1E293B" stroke="#475569"/>
+    <text x="79" y="242" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Private</text>
+    <text x="79" y="260" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Channel</text>
+    <text x="79" y="284" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10">ALLOWED_CHAT_ID</text>
+    <text x="79" y="302" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Fixed server-side</text>
+    <text x="79" y="318" text-anchor="middle" fill="#64748B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Protected IDs safe</text>
+  </g>
+</svg>

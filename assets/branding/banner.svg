@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="TrendRelay — A Transactional, Concurrency-Safe RSS-to-Telegram Automation Framework">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.2"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.8" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="260" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="260" rx="16" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="258" rx="15" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Top accent rule -->
+  <rect x="56" y="44" width="180" height="3" rx="1.5" fill="url(#accent)"/>
+
+  <!-- Logo Mark -->
+  <g transform="translate(56, 66)">
+    <rect x="0" y="0" width="60" height="60" rx="14" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <circle cx="16" cy="42" r="4.5" fill="#14B8A6"/>
+    <path d="M16 42 L29 22 L42 31 L46 17" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="29" cy="22" r="3.6" fill="#F8FAFC"/>
+    <circle cx="46" cy="17" r="4.2" fill="#38BDF8"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="136" y="106" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1">Trend<tspan fill="#38BDF8">Relay</tspan></text>
+  <text x="138" y="138" fill="#CBD5E1" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18.5" font-weight="400">A Transactional, Concurrency-Safe RSS-to-Telegram Automation Framework</text>
+
+  <!-- Architectural Pipeline Pill Bar -->
+  <g transform="translate(56, 174)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">
+    <rect x="0" y="0" width="128" height="36" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="64" y="22" text-anchor="middle" fill="#E2E8F0">RSS Source</text>
+
+    <path d="M134 18 L162 18" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="3 3"/>
+    <polygon points="162,14 170,18 162,22" fill="#38BDF8"/>
+
+    <rect x="176" y="0" width="166" height="36" rx="8" fill="#1E293B" stroke="#334155"/>
+    <text x="259" y="22" text-anchor="middle" fill="#E2E8F0">n8n Orchestration</text>
+
+    <path d="M348 18 L376 18" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="3 3"/>
+    <polygon points="376,14 384,18 376,22" fill="#38BDF8"/>
+
+    <rect x="390" y="0" width="276" height="36" rx="8" fill="#0F2942" stroke="#38BDF8" stroke-width="1.4"/>
+    <text x="528" y="22" text-anchor="middle" fill="#7DD3FC">Cloudflare Worker + SQLite DO</text>
+
+    <path d="M672 18 L700 18" stroke="#14B8A6" stroke-width="1.8" stroke-dasharray="3 3"/>
+    <polygon points="700,14 708,18 700,22" fill="#14B8A6"/>
+
+    <rect x="714" y="0" width="164" height="36" rx="8" fill="#132A2E" stroke="#14B8A6" stroke-width="1.2"/>
+    <text x="796" y="22" text-anchor="middle" fill="#5EEAD4">Telegram Bot API</text>
+  </g>
+
+  <!-- Right-side subtle metadata block -->
+  <g transform="translate(966, 62)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" fill="#94A3B8">
+    <rect x="0" y="0" width="178" height="148" rx="10" fill="#0F172A" fill-opacity="0.85" stroke="#1E293B"/>
+    <text x="16" y="26" fill="#38BDF8" font-weight="700">MUTATION GUARANTEES</text>
+    <text x="16" y="50">• Single-writer guard</text>
+    <text x="16" y="70">• SQLite transactions</text>
+    <text x="16" y="90">• Bounded 25→3 scan</text>
+    <text x="16" y="110">• Fail-closed recovery</text>
+    <text x="16" y="130">• Zero blind retries</text>
+  </g>
+</svg>

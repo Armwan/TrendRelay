@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "rss_items_fetched": 3,
+  "items": [
+    {
+      "title": "[DEMO] Synthetic Demo — Next-Generation AI Accelerator Introduces Improved Energy Efficiency (Fictional Demo)",
+      "link": "https://www.techmeme.com/000000/p921#a000000p921",
+      "guid": "https://www.techmeme.com/000000/p921#a000000p921",
+      "isoDate": "2026-12-15T08:00:00.000Z",
+      "content": "<P><B><A href=\"https://example.com/demo/ai-accelerator-efficiency?id=921&amp;utm_source=demo\">AI Accelerator Demo</A></B></P>"
+    },
+    {
+      "title": "[DEMO] Synthetic Demo — Researchers Explore Advanced Battery Technologies for Portable Devices (Fictional Demo)",
+      "link": "https://www.techmeme.com/000000/p923#a000000p923",
+      "guid": "https://www.techmeme.com/000000/p923#a000000p923",
+      "isoDate": "2026-12-15T07:45:00.000Z",
+      "content": "<P><A href=\"https://www.techmeme.com/000000/p923#a000000p923\">Permalink</A> Fictional Techmeme-only demo item</P>"
+    }
+  ]
+}

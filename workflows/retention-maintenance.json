@@ -1,0 +1,193 @@
+{
+  "name": "WF-03 — TrendRelay Retention Maintenance",
+  "active": false,
+  "nodes": [
+    {
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "maintenance-configuration",
+      "name": "Maintenance Configuration",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const modules = {}; const load = name => modules[name];\nmodules['url-utils'] = (() => { const module={exports:{}}; 'use strict';\n// Strict HTTP(S) URL subset that runs safely in n8n sandboxes without URL globals.\n// Unsupported URL forms are rejected rather than guessed or rewritten.\nfunction parseHttp(value) {\n  if (typeof value !== 'string' || /[^\\x21-\\x7e]|[\\\\<>\"`{}|^]/.test(value) || /%(?![0-9a-f]{2})/i.test(value)) return null;\n  const m = /^(https?):\\/\\/([^/?#]+)([^?#]*)(\\?[^#]*)?(#.*)?$/i.exec(value);\n  if (!m) return null;\n  const authority = /^([a-z0-9.-]+)(?::([0-9]{1,5}))?$/i.exec(m[2]);\n  if (!authority) return null;\n  const hostname = authority[1].toLowerCase();\n  const labels = hostname.split('.');\n  if (hostname.length > 253 || labels.length < 2 || labels.some(s => !s || s.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(s))) return null;\n  const port = authority[2] ? Number(authority[2]) : null;\n  if (port !== null && (port < 1 || port > 65535)) return null;\n  const scheme = m[1].toLowerCase();\n  const portText = port === null || (scheme === 'https' && port === 443) || (scheme === 'http' && port === 80) ? '' : ':' + port;\n  const base = scheme + '://' + hostname + portText + (m[3] || '/');\n  return { hostname, port, portText, base, query: m[4] || '', fragment: m[5] || '', href: base + (m[4] || '') + (m[5] || '') };\n}\n\nfunction safeUrl(value) {\n  return parseHttp(value)?.href || null;\n}\n\nfunction articleKey(value) {\n  const u = parseHttp(value);\n  if (!u) return null;\n  const parts = u.query\n    ? u.query.slice(1).split('&').filter(pair => {\n        let key;\n        try { key = decodeURIComponent(pair.split('=')[0].replace(/\\+/g, ' ')).toLowerCase(); } catch { return true; }\n        return !/^utm_/.test(key) && !['fbclid', 'gclid', 'mc_cid', 'mc_eid'].includes(key);\n      })\n    : [];\n  return u.base + (parts.length ? '?' + parts.join('&') : '');\n}\n\nmodule.exports = { parseHttp, safeUrl, articleKey };\n\nreturn module.exports; })();\nmodules['deduplicate'] = (() => { const module={exports:{}}; 'use strict';\nfunction selectPosts(posts, history, config, now = Date.now()) {\n  const ids = new Set(history.map(r => r.post_id));\n  const urls = new Set(history.map(r => r.article_key).filter(Boolean));\n  const day = new Date(now).toISOString().slice(0, 10);\n  // Every reserved, confirmed, retired, or uncertain row consumes a UTC daily slot conservatively.\n  const used = history.filter(r => r.reserved_at?.slice(0, 10) === day).length;\n  const limit = Math.max(0, Math.min(config.publishing.max_posts_per_cycle, config.publishing.max_posts_per_day - used));\n  const out = [];\n  for (const p of posts) {\n    if (out.length >= limit) break;\n    if (ids.has(p.post_id) || (p.article_key && urls.has(p.article_key))) continue;\n    ids.add(p.post_id);\n    if (p.article_key) urls.add(p.article_key);\n    out.push(p);\n  }\n  return out;\n}\n\nfunction confirmDelivery(response) {\n  const r = response?.result || response;\n  if (response?.ok === false || !Number.isSafeInteger(r?.message_id) || !r?.chat?.id) {\n    throw Error('TELEGRAM_DELIVERY_UNCERTAIN');\n  }\n  return String(r.message_id);\n}\n\nmodule.exports = { selectPosts, confirmDelivery };\n\nreturn module.exports; })();\nmodules['format-message'] = (() => { const module={exports:{}}; 'use strict';\nconst { safeUrl } = load('url-utils');\n\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst UNCERTAIN_PUBLISHER_RE = /^(?:fictional demo|synthetic desk|desk|demo|thread|video|podcast|audio|opinion|analysis|editorial|report|news)$/i;\n\nfunction escapeHtml(s) {\n  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\n\nfunction formatTehranTimestamp(ms) {\n  const d = new Date(ms + 210 * 60000);\n  const dd = String(d.getUTCDate()).padStart(2, '0');\n  const mon = MONTHS[d.getUTCMonth()];\n  const yyyy = d.getUTCFullYear();\n  const hh = String(d.getUTCHours()).padStart(2, '0');\n  const mm = String(d.getUTCMinutes()).padStart(2, '0');\n  return `${dd} ${mon} ${yyyy}, ${hh}:${mm} IRST (Asia/Tehran)`;\n}\n\nfunction extractTechmemePublisher(title) {\n  if (typeof title !== 'string') return null;\n  const m = /\\(([^()]{2,80})\\)\\s*$/.exec(title.trim());\n  if (!m) return null;\n  const inner = m[1].trim();\n  if (/[<>[\\]{}]|https?:\\/\\//i.test(inner)) return null;\n  const pub = inner.includes('/') ? inner.split('/').pop().trim() : inner;\n  if (!pub || pub.length < 2 || pub.length > 60) return null;\n  if (UNCERTAIN_PUBLISHER_RE.test(pub)) return null;\n  return pub;\n}\n\nfunction formatTechmemeMessage(p, synthetic = false) {\n  if (!safeUrl(p?.discussion_url) || (p.article_url && !safeUrl(p.article_url))) {\n    throw Error('INVALID_PUBLISH_URL');\n  }\n  if (typeof p.title !== 'string' || !p.title.trim() || !Number.isFinite(p.published_at)) {\n    throw Error('INVALID_PUBLISH_ITEM');\n  }\n  const publisher = extractTechmemePublisher(p.title);\n  const sourceLine = publisher ? `📰 Publisher: ${escapeHtml(publisher)} · via Techmeme` : '📰 Source: Techmeme';\n  const lines = [];\n  if (synthetic) lines.push('🧪 SYNTHETIC TEST — NOT REAL NEWS', '');\n  lines.push(`<b>${escapeHtml(p.title)}</b>`, '', sourceLine, '🕒 Published: ' + formatTehranTimestamp(p.published_at));\n  const buttons = [];\n  if (p.article_url) buttons.push({ text: 'Read Original Article', url: p.article_url });\n  buttons.push({ text: 'View on Techmeme', url: p.discussion_url });\n  return {\n    text: lines.join('\\n'),\n    parse_mode: 'HTML',\n    disable_web_page_preview: true,\n    reply_markup: { inline_keyboard: buttons.map(b => [b]) }\n  };\n}\n\nfunction formatMessage(p, synthetic = false) {\n  return formatTechmemeMessage(p, synthetic);\n}\n\nmodule.exports = {\n  escapeHtml,\n  formatMessage,\n  formatTechmemeMessage,\n  formatTehranTimestamp,\n  extractTechmemePublisher\n};\n\nreturn module.exports; })();\nmodules['techmeme-adapter'] = (() => { const module={exports:{}}; 'use strict';\nconst {safeUrl,articleKey}=load('url-utils');\n\nconst OFFICIAL_FEED_URL='https://www.techmeme.com/feed.xml';\nconst MAX_XML_BYTES=512*1024;\nconst MAX_ITEMS=100;\nconst MAX_TITLE_LENGTH=1000;\nconst MAX_DESCRIPTION_LENGTH=20000;\nconst MAX_URL_LENGTH=2048;\n\nfunction isTechmemeUrl(value){\n const u=safeUrl(value);\n if(!u)return false;\n const m=/^https:\\/\\/([a-z0-9.-]+)(?::[0-9]+)?(\\/[^?#]*)?/i.exec(u);\n if(!m)return false;\n const host=m[1].toLowerCase();\n return host==='techmeme.com'||host==='www.techmeme.com';\n}\n\nfunction isOfficialFeedUrl(value){\n return safeUrl(value)===OFFICIAL_FEED_URL;\n}\n\nfunction techmemeAccessGate(config){\n if(!config||config.source_type!=='techmeme_rss'||!isOfficialFeedUrl(config.feed_url))throw Error('INVALID_TECHMEME_CONFIG');\n if(config.techmeme_access_approved!==true)throw Error('TECHMEME_ACCESS_REQUIRED');\n return {feed_url:OFFICIAL_FEED_URL};\n}\n\nconst MIN_RETENTION_DRAIN_MS=24*3600000;\n\nfunction checkOperatingWindow(config,now=Date.now(),phase='publish'){\n const win=config?.operating_window;\n if(!win||typeof win!=='object'||win.enabled!==true)throw Error('OPERATING_WINDOW_NOT_ENABLED');\n const startMs=typeof win.start_at_utc==='string'&&/Z$/.test(win.start_at_utc)?Date.parse(win.start_at_utc):NaN;\n const pubEndRaw=typeof win.publish_end_at_utc==='string'?win.publish_end_at_utc:null;\n const maintEndRaw=typeof win.maintenance_end_at_utc==='string'?win.maintenance_end_at_utc:null;\n const pubEndMs=pubEndRaw&&/Z$/.test(pubEndRaw)?Date.parse(pubEndRaw):NaN;\n const maintEndMs=maintEndRaw&&/Z$/.test(maintEndRaw)?Date.parse(maintEndRaw):NaN;\n if(!Number.isFinite(startMs)||!Number.isFinite(pubEndMs)||!Number.isFinite(maintEndMs)||pubEndMs<=startMs)throw Error('INVALID_OPERATING_WINDOW');\n if(maintEndMs-pubEndMs<MIN_RETENTION_DRAIN_MS)throw Error('RETENTION_DRAIN_WINDOW_TOO_SHORT');\n if(!Number.isInteger(win.configured_budget_executions)||win.configured_budget_executions<=0)throw Error('INVALID_EXECUTION_BUDGET');\n if(!Number.isFinite(win.safety_margin_percent)||win.safety_margin_percent<0||win.safety_margin_percent>=100)throw Error('INVALID_EXECUTION_BUDGET');\n if(now<startMs)throw Error('OPERATING_WINDOW_NOT_STARTED');\n if(phase==='publish'&&now>=pubEndMs)throw Error('OPERATING_WINDOW_PUBLISH_EXPIRED');\n if(now>=maintEndMs)throw Error('OPERATING_WINDOW_EXPIRED');\n return {\n  start_at_utc:win.start_at_utc,\n  publish_end_at_utc:pubEndRaw,\n  maintenance_end_at_utc:maintEndRaw,\n  configured_budget_executions:win.configured_budget_executions,\n  remaining_ms:(phase==='publish'?pubEndMs:maintEndMs)-now\n };\n}\n\nfunction hasSourceUseBasis(config){\n return config.techmeme_redistribution_approved===true||config.techmeme_limited_use_approved===true;\n}\n\nfunction techmemeProductionGate(config,now=Date.now()){\n if(!config||config.source_type!=='techmeme_rss'||!isOfficialFeedUrl(config.feed_url))throw Error('INVALID_TECHMEME_CONFIG');\n const required=['techmeme_access_approved','deletion_process_verified','single_writer_verified','quota_verified','telegram_verified'];\n if(!hasSourceUseBasis(config)||!required.every(k=>config[k]===true))throw Error('PRODUCTION_ACCEPTANCE_REQUIRED');\n checkOperatingWindow(config,now,'publish');\n}\n\nfunction techmemeMaintenanceGate(config,now=Date.now()){\n if(!config||config.source_type!=='techmeme_rss'||!isOfficialFeedUrl(config.feed_url))throw Error('INVALID_TECHMEME_CONFIG');\n const required=['techmeme_access_approved','quota_verified','single_writer_verified'];\n if(!hasSourceUseBasis(config)||!required.every(k=>config[k]===true))throw Error('MAINTENANCE_ACCEPTANCE_REQUIRED');\n checkOperatingWindow(config,now,'maintenance');\n}\n\nfunction decodeEntities(text){\n return String(text)\n  .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g,'$1')\n  .replace(/&#x([0-9a-f]+);/gi,(_,hex)=>{const cp=parseInt(hex,16);return Number.isFinite(cp)&&cp>=0x20&&cp<=0x10ffff?String.fromCodePoint(cp):'';})\n  .replace(/&#([0-9]+);/g,(_,dec)=>{const cp=parseInt(dec,10);return Number.isFinite(cp)&&cp>=0x20&&cp<=0x10ffff?String.fromCodePoint(cp):'';})\n  .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'\"').replace(/&apos;/g,\"'\").replace(/&amp;/g,'&');\n}\n\nfunction canonicalToken(url){\n const m=/^https:\\/\\/(?:www\\.)?techmeme\\.com\\/(\\d{6}\\/p\\d+)(?:[/?#]|$)/i.exec(url);\n return m?m[1].toLowerCase():null;\n}\n\nfunction extractTechmemeIdentity(guidValue,linkValue){\n const rawGuid=typeof guidValue==='string'?guidValue.trim():'';\n const rawLink=typeof linkValue==='string'?linkValue.trim():'';\n if(rawGuid.length>MAX_URL_LENGTH||rawLink.length>MAX_URL_LENGTH)return null;\n const guidUrl=rawGuid&&isTechmemeUrl(rawGuid)?safeUrl(rawGuid):null;\n const linkUrl=rawLink&&isTechmemeUrl(rawLink)?safeUrl(rawLink):null;\n if(rawGuid&&!guidUrl)return null;\n if(rawLink&&!linkUrl)return null;\n if(!guidUrl&&!linkUrl)return null;\n const guidTok=guidUrl?canonicalToken(guidUrl):null;\n const linkTok=linkUrl?canonicalToken(linkUrl):null;\n if(guidTok&&linkTok&&guidTok!==linkTok)return null;\n if(guidUrl&&linkUrl&&!guidTok&&!linkTok&&articleKey(guidUrl)!==articleKey(linkUrl))return null;\n const token=guidTok||linkTok;\n const discussionUrl=linkUrl||guidUrl;\n if(token)return {post_id:'techmeme:'+token,discussion_url:discussionUrl};\n const fallbackKey=articleKey(guidUrl||linkUrl);\n if(!fallbackKey)return null;\n return {post_id:'techmeme:url:'+fallbackKey,discussion_url:discussionUrl};\n}\n\nfunction extractArticleUrl(html){\n if(typeof html!=='string'||!html.trim()||html.length>MAX_DESCRIPTION_LENGTH)return null;\n const unescaped=decodeEntities(html);\n // Only accept an external link reliably associated with the primary headline (<B><A href=\"...\">).\n const boldAnchorRe=/<b(?:\\s[^>]*)?>\\s*<a\\b[^>]*\\bhref\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)')[^>]*>[\\s\\S]*?<\\/a>\\s*<\\/b>/gi;\n const candidates=new Set();\n for(const m of unescaped.matchAll(boldAnchorRe)){\n  const raw=(m[1]||m[2]||'').trim();\n  if(!raw||raw.length>MAX_URL_LENGTH)continue;\n  const cleaned=safeUrl(raw);\n  if(!cleaned||isTechmemeUrl(cleaned))continue;\n  candidates.add(cleaned);\n }\n if(candidates.size!==1)return null;\n return [...candidates][0];\n}\n\nfunction parseTimestamp(item){\n const hasPub=typeof item.pubDate==='string'&&item.pubDate.trim().length>0;\n const hasIso=typeof item.isoDate==='string'&&item.isoDate.trim().length>0;\n if(!hasPub&&!hasIso)return null;\n const pubTs=hasPub?Date.parse(item.pubDate.trim()):null;\n const isoTs=hasIso?Date.parse(item.isoDate.trim()):null;\n if(hasPub&&!Number.isFinite(pubTs))return null;\n if(hasIso&&!Number.isFinite(isoTs))return null;\n if(hasPub&&hasIso&&Math.abs(pubTs-isoTs)>60000)return null;\n return hasIso?isoTs:pubTs;\n}\n\nfunction normalizeItems(items){\n if(!Array.isArray(items)||items.length>MAX_ITEMS)throw Error('TECHMEME_INVALID_FEED');\n const out=[];\n for(const item of items){\n  if(!item||typeof item!=='object'||Array.isArray(item))continue;\n  const rawTitle=typeof item.title==='string'?item.title.trim():'';\n  if(!rawTitle||rawTitle.length>MAX_TITLE_LENGTH)continue;\n  const identity=extractTechmemeIdentity(item.guid,item.link);\n  if(!identity)continue;\n  const publishedAt=parseTimestamp(item);\n  if(publishedAt===null)continue;\n  const rawContent=typeof item.content==='string'?item.content:(typeof item.description==='string'?item.description:'');\n  if(rawContent.length>MAX_DESCRIPTION_LENGTH)continue;\n  const articleUrl=extractArticleUrl(rawContent);\n  out.push({\n   source:'techmeme_rss',\n   post_id:identity.post_id,\n   title:rawTitle,\n   article_url:articleUrl,\n   article_key:articleUrl?articleKey(articleUrl):null,\n   discussion_url:identity.discussion_url,\n   score:null,\n   comments:null,\n   published_at:publishedAt\n  });\n }\n return out;\n}\n\nfunction filterItems(items,config,now=Date.now()){\n const maxAgeHours=config?.filters?.max_age_hours;\n if(!Array.isArray(items)||!Number.isFinite(maxAgeHours)||maxAgeHours<=0)throw Error('INVALID_TECHMEME_FILTER');\n const maxAgeMs=maxAgeHours*3600000;\n return items\n  .filter(p=>p&&p.source==='techmeme_rss'&&Number.isFinite(p.published_at)&&now>=p.published_at&&now-p.published_at<=maxAgeMs)\n  .sort((a,b)=>b.published_at-a.published_at||a.post_id.localeCompare(b.post_id));\n}\n\nfunction parseRssXml(xml){\n if(typeof xml!=='string'||!xml.trim())throw Error('TECHMEME_INVALID_XML');\n if(xml.length>MAX_XML_BYTES)throw Error('TECHMEME_FEED_TOO_LARGE');\n if(/<!\\s*(?:DOCTYPE|ENTITY)\\b|<\\?\\s*xml-stylesheet\\b/i.test(xml))throw Error('TECHMEME_UNSAFE_XML');\n if(!/<rss\\b[^>]*>[\\s\\S]*<channel\\b[^>]*>[\\s\\S]*<\\/channel>[\\s\\S]*<\\/rss>/i.test(xml))throw Error('TECHMEME_INVALID_XML');\n const matches=[...xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)];\n if(matches.length>MAX_ITEMS)throw Error('TECHMEME_INVALID_FEED');\n const tag=(block,name)=>{\n  const m=new RegExp(`<${name}\\\\b[^>]*>([\\\\s\\\\S]*?)<\\\\/${name}>`,'i').exec(block);\n  return m?decodeEntities(m[1]).trim():'';\n };\n return matches.map(m=>({\n  title:tag(m[1],'title'),\n  link:tag(m[1],'link'),\n  guid:tag(m[1],'guid'),\n  pubDate:tag(m[1],'pubDate'),\n  description:tag(m[1],'description'),\n  content:tag(m[1],'description')\n }));\n}\n\nmodule.exports={\n OFFICIAL_FEED_URL,\n MAX_XML_BYTES,\n MAX_ITEMS,\n MAX_TITLE_LENGTH,\n MAX_DESCRIPTION_LENGTH,\n isTechmemeUrl,\n isOfficialFeedUrl,\n techmemeAccessGate,\n checkOperatingWindow,\n techmemeProductionGate,\n techmemeMaintenanceGate,\n extractTechmemeIdentity,\n extractArticleUrl,\n normalizeItems,\n filterItems,\n parseRssXml\n};\n\nreturn module.exports; })();\nmodules['maintenance'] = (() => { const module={exports:{}}; 'use strict';\n// Rolling RSS windows do not signal upstream retractions; disappearance from feed.xml is NOT deletion.\n// Apply 24-hour TTL retention only and fail closed on unresolved deliveries lacking a confirmed message ID.\nfunction shouldDeleteTechmeme(record, now = Date.now()) {\n  if (!record || typeof record !== 'object' || !Number.isFinite(Date.parse(record.reserved_at))) {\n    throw Error('REVALIDATION_FAILED');\n  }\n  return now - Date.parse(record.reserved_at) >= 24 * 3600000;\n}\n\nfunction evaluateTechmemeRetention(record, now = Date.now()) {\n  const remove = shouldDeleteTechmeme(record, now);\n  if (remove && !record.telegram_message_id) {\n    throw Error('RECONCILE_UNCERTAIN_DELIVERY_BEFORE_RETENTION');\n  }\n  return { ...record, remove };\n}\n\nmodule.exports = { shouldDeleteTechmeme, evaluateTechmemeRetention };\n\nreturn module.exports; })();\nconst c={\"project\":\"TrendRelay\",\"source_type\":\"techmeme_rss\",\"feed_url\":\"https://www.techmeme.com/feed.xml\",\"language\":\"original\",\"original_english_titles\":true,\"target_poll_interval_minutes\":15,\"production_poll_interval_minutes\":60,\"filters\":{\"max_age_hours\":24},\"publishing\":{\"max_posts_per_cycle\":3,\"max_posts_per_day\":30,\"max_candidates_per_request\":25},\"deduplication\":true,\"ai_processing\":false,\"translation\":false,\"mode\":\"synthetic\",\"techmeme_access_approved\":false,\"techmeme_redistribution_approved\":false,\"techmeme_limited_use_approved\":false,\"deletion_process_verified\":false,\"single_writer_verified\":false,\"quota_verified\":false,\"telegram_verified\":false,\"coordinator_url\":\"https://YOUR_COORDINATOR_URL\",\"coordinator_timeout_ms\":15000,\"operating_window\":{\"enabled\":false,\"start_at_utc\":null,\"publish_end_at_utc\":null,\"maintenance_end_at_utc\":null,\"configured_budget_executions\":745,\"safety_margin_percent\":10},\"channel_id\":\"YOUR_TELEGRAM_CHAT_ID\"}; modules['techmeme-adapter'].techmemeMaintenanceGate(c); if(typeof c.coordinator_url!=='string'||!c.coordinator_url.startsWith('https://'))throw Error('COORDINATOR_HTTPS_REQUIRED'); return [{json:c}];"
+      }
+    },
+    {
+      "id": "prepare-retention-request",
+      "name": "Prepare Retention Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const nowSec=Math.floor(Date.now()/1000); const execId=String(typeof $execution!=='undefined'&&$execution?.id?$execution.id:'manual').replace(/[^A-Za-z0-9_.:-]/g,'').slice(0,48); return [{json:{timestamp_sec:String(nowSec),request_id:'wf03-'+execId+'-'+nowSec,owner_id:'wf03-'+execId,body:{max_batch:10}}}];"
+      }
+    },
+    {
+      "id": "run-retention-via-coordinator",
+      "name": "Run Retention via Coordinator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $(\"Maintenance Configuration\").first().json.coordinator_url + \"/v1/retention/run\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-trendrelay-timestamp",
+              "value": "={{ $json.timestamp_sec }}"
+            },
+            {
+              "name": "x-trendrelay-request-id",
+              "value": "={{ $json.request_id }}"
+            },
+            {
+              "name": "x-trendrelay-owner-id",
+              "value": "={{ $json.owner_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "validate-retention-response",
+      "name": "Validate Retention Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const res=$input.first().json; if(!res||res.ok!==true||!Array.isArray(res.retired_ids)){const code=typeof res?.error==='string'?res.error.replace(/[^A-Z0-9_]/g,'').slice(0,64):'COORDINATOR_RETENTION_UNCERTAIN'; throw Error(code);} return [{json:{ok:true,operation_id:res.operation_id,purged_retired_rows:res.purged_retired_rows||0,retired_count:res.retired_ids.length,retired_ids:res.retired_ids}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Maintenance Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Maintenance Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Maintenance Configuration": {
+      "main": [
+        [
+          {
+            "node": "Prepare Retention Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Retention Request": {
+      "main": [
+        [
+          {
+            "node": "Run Retention via Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Retention via Coordinator": {
+      "main": [
+        [
+          {
+            "node": "Validate Retention Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 180
+  },
+  "pinData": {},
+  "tags": []
+}

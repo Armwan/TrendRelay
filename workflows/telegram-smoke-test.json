@@ -1,0 +1,137 @@
+{
+  "name": "WF-04 — TrendRelay Synthetic Telegram Test",
+  "active": false,
+  "nodes": [
+    {
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "build-synthetic-qa-request",
+      "name": "Build Synthetic QA Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const nowMs=Date.now(); const nowSec=Math.floor(nowMs/1000); const execId=String(typeof $execution!=='undefined'&&$execution?.id?$execution.id:'manual').replace(/[^A-Za-z0-9_.:-]/g,'').slice(0,48); const iso1=new Date(nowMs-600000).toISOString(); const iso2=new Date(nowMs-900000).toISOString(); const iso3=new Date(nowMs-1200000).toISOString(); return [{json:{timestamp_sec:String(nowSec),request_id:'wf04-'+execId+'-'+nowSec,owner_id:'wf04-'+execId,body:{synthetic:true,items:[{title:'[DEMO] Synthetic Demo — Next-Generation AI Accelerator Introduces Improved Energy Efficiency (Fictional Demo)',link:'https://www.techmeme.com/000000/p921#a000000p921',guid:'https://www.techmeme.com/000000/p921#a000000p921',isoDate:iso1,content:'<P><B><A href=\"https://example.com/demo/ai-accelerator-efficiency?id=921&utm_source=demo\">AI Accelerator Demo</A></B></P>'},{title:'[DEMO] Synthetic Demo — New Open-Source Framework Simplifies Embedded Systems Development (Fictional Demo)',link:'https://www.techmeme.com/000000/p922#a000000p922',guid:'https://www.techmeme.com/000000/p922#a000000p922',isoDate:iso2,content:'<P><B><A href=\"https://example.com/demo/embedded-open-source-framework?id=922&utm_source=demo\">Embedded Framework Demo</A></B></P>'},{title:'[DEMO] Synthetic Demo — Researchers Explore Advanced Battery Technologies for Portable Devices (Fictional Demo)',link:'https://www.techmeme.com/000000/p923#a000000p923',guid:'https://www.techmeme.com/000000/p923#a000000p923',isoDate:iso3,content:'<P><A href=\"https://www.techmeme.com/000000/p923#a000000p923\">Permalink</A> Fictional Techmeme-only demo item</P>'}]}}}];"
+      }
+    },
+    {
+      "id": "publish-synthetic-via-coordinator",
+      "name": "Publish Synthetic via Coordinator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_COORDINATOR_URL/v1/publish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-trendrelay-timestamp",
+              "value": "={{ $json.timestamp_sec }}"
+            },
+            {
+              "name": "x-trendrelay-request-id",
+              "value": "={{ $json.request_id }}"
+            },
+            {
+              "name": "x-trendrelay-owner-id",
+              "value": "={{ $json.owner_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "validate-coordinator-response",
+      "name": "Validate Coordinator Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const res=$input.first().json; if(!res||res.ok!==true||res.synthetic!==true||!Array.isArray(res.results)){const code=typeof res?.error==='string'?res.error.replace(/[^A-Z0-9_]/g,'').slice(0,64):'COORDINATOR_SMOKE_UNCERTAIN'; throw Error(code);} return [{json:{synthetic:true,operation_id:res.operation_id,results:res.results}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Synthetic QA Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Synthetic QA Request": {
+      "main": [
+        [
+          {
+            "node": "Publish Synthetic via Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish Synthetic via Coordinator": {
+      "main": [
+        [
+          {
+            "node": "Validate Coordinator Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 180
+  },
+  "pinData": {},
+  "tags": []
+}

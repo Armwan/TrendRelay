@@ -1,0 +1,4 @@
+{
+  "publications":{"name":"trendrelay_publications","columns":[{"name":"post_id","type":"string"},{"name":"article_key","type":"string"},{"name":"reserved_at","type":"string"},{"name":"publication_status","type":"string"},{"name":"telegram_message_id","type":"string"},{"name":"publication_timestamp","type":"string"}]},
+  "incidents":{"name":"trendrelay_incidents","columns":[{"name":"text","type":"string"},{"name":"execution_id","type":"string"},{"name":"recorded_at","type":"string"}]}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "trend-relay-coordinator",
+  "version": "0.9.0-beta.1",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Workers + SQLite Durable Object single-writer coordinator for TrendRelay.",
+  "license": "MIT",
+  "author": "Arman Mirzaei",
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.js",
+    "dev:local": "wrangler dev --local --config wrangler.example.toml"
+  },
+  "engines": {
+    "node": ">=22.8"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

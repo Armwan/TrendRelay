@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "synthetic": true,
+  "operation_id": "wf04-exec-1042-1765785600",
+  "execution_timestamp": "2026-12-15T08:00:02.410Z",
+  "eligible_candidates": 2,
+  "duplicate_candidates": 0,
+  "new_publications": 2,
+  "telegram_message_ids": ["10001", "10002"],
+  "remaining_daily_budget": 28,
+  "daily_budget_used": 2,
+  "max_posts_per_cycle": 3,
+  "stop_reason": "CANDIDATES_EXHAUSTED",
+  "results": [
+    {
+      "post_id": "techmeme:000000/p921",
+      "row_id": 1,
+      "status": "published",
+      "telegram_message_id": "10001",
+      "publication_timestamp": "2026-12-15T08:00:01.912Z"
+    },
+    {
+      "post_id": "techmeme:000000/p923",
+      "row_id": 2,
+      "status": "published",
+      "telegram_message_id": "10002",
+      "publication_timestamp": "2026-12-15T08:00:02.388Z"
+    }
+  ]
+}

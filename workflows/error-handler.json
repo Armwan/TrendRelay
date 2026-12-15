@@ -1,0 +1,121 @@
+{
+  "name": "WF-02 — TrendRelay Error Handler",
+  "active": false,
+  "nodes": [
+    {
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "sanitized-alert",
+      "name": "Sanitized Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input=$input.first().json; const state=$getWorkflowStaticData('global'); const now=Date.now(); if(now-(state.lastAlert||0)<3600000)return []; state.lastAlert=now; return [{json:{text:'TrendRelay: publisher execution failed. Review the n8n execution list. Pending sends require delivery reconciliation before retry.',execution_id:String(input.execution?.id||'unknown').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80),recorded_at:new Date(now).toISOString()}}];"
+      }
+    },
+    {
+      "id": "record-sanitized-incident",
+      "name": "Record Sanitized Incident",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_DATA_TABLE_ID",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "operational-alert",
+      "name": "Operational Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_OPERATIONS_CHAT_ID",
+        "text": "={{ $(\"Sanitized Alert\").first().json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": false,
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sanitized Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitized Alert": {
+      "main": [
+        [
+          {
+            "node": "Record Sanitized Incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Sanitized Incident": {
+      "main": [
+        [
+          {
+            "node": "Operational Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 180
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,39 @@
+{
+  "project": "TrendRelay",
+  "source_type": "techmeme_rss",
+  "feed_url": "https://www.techmeme.com/feed.xml",
+  "language": "original",
+  "original_english_titles": true,
+  "target_poll_interval_minutes": 15,
+  "production_poll_interval_minutes": 60,
+  "filters": {
+    "max_age_hours": 24
+  },
+  "publishing": {
+    "max_posts_per_cycle": 3,
+    "max_posts_per_day": 30,
+    "max_candidates_per_request": 25
+  },
+  "deduplication": true,
+  "ai_processing": false,
+  "translation": false,
+  "mode": "synthetic",
+  "techmeme_access_approved": false,
+  "techmeme_redistribution_approved": false,
+  "techmeme_limited_use_approved": false,
+  "deletion_process_verified": false,
+  "single_writer_verified": false,
+  "quota_verified": false,
+  "telegram_verified": false,
+  "coordinator_url": "https://YOUR_COORDINATOR_URL",
+  "coordinator_timeout_ms": 15000,
+  "operating_window": {
+    "enabled": false,
+    "start_at_utc": null,
+    "publish_end_at_utc": null,
+    "maintenance_end_at_utc": null,
+    "configured_budget_executions": 745,
+    "safety_margin_percent": 10
+  },
+  "channel_id": "YOUR_TELEGRAM_CHAT_ID"
+}

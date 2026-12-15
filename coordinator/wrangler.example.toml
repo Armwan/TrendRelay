@@ -1,0 +1,55 @@
+# Copy this file to coordinator/wrangler.toml before deploying to your own Cloudflare account.
+# Do NOT commit coordinator/wrangler.toml with private channel IDs or active operating windows.
+# Provision secrets exclusively via `npx wrangler secret put`:
+#   - COORDINATOR_API_KEY
+#   - COORDINATOR_ADMIN_API_KEY
+#   - TELEGRAM_BOT_TOKEN
+
+name = "trendrelay-coordinator"
+main = "src/worker.js"
+compatibility_date = "2026-12-13"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+COORDINATOR_NAME = "trendrelay-qa-ledger"
+LIVE_COORDINATOR_NAME = "trendrelay-live-ledger"
+
+# Transport modes:
+# - "cloud_qa_mock": zero-network deterministic mock for initial Cloudflare concurrency QA (no bot token needed)
+# - "production_telegram": official https://api.telegram.org delivery (requires TELEGRAM_BOT_TOKEN secret)
+TRANSPORT_MODE = "production_telegram"
+
+# Strict synthetic fixture manifest remains enforced whenever synthetic === true
+STRICT_SYNTHETIC_MANIFEST = "true"
+
+# Replace with your own private Telegram channel ID (-100xxxxxxxxxx) in your local wrangler.toml
+ALLOWED_CHAT_ID = "YOUR_TELEGRAM_CHAT_ID"
+
+# Optional comma-separated list of Telegram message IDs that the Coordinator must never delete
+PROTECTED_MESSAGE_IDS = ""
+
+# Fail-closed defaults: real-content publishing is DISABLED until you explicitly configure a bounded operating window
+ALLOW_REAL_CONTENT = "false"
+OPERATING_MODE = ""
+OPERATING_START_AT_UTC = ""
+OPERATING_PUBLISH_END_AT_UTC = ""
+OPERATING_MAINTENANCE_END_AT_UTC = ""
+
+# Bounded candidate scanning vs hard per-cycle & daily publication caps
+MAX_POSTS_PER_CYCLE = "3"
+MAX_CANDIDATES_PER_REQUEST = "25"
+MAX_POSTS_PER_DAY = "30"
+MAX_NEWS_AGE_HOURS = "24"
+RETENTION_TTL_HOURS = "24"
+RATE_LIMIT_PER_MINUTE = "60"
+TELEGRAM_TIMEOUT_MS = "10000"
+TELEGRAM_API_BASE = "https://api.telegram.org"
+ALLOW_MOCK_TELEGRAM_TRANSPORT = "false"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "TrendRelayCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TrendRelayCoordinator"]

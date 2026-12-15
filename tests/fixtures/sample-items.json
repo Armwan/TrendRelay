@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Synthetic Techmeme Headline <demo> & Release Notes (Alex Example/Example Tech)",
+    "link": "https://www.techmeme.com/261214/p01#a261214p01",
+    "guid": "https://www.techmeme.com/261214/p01#a261214p01",
+    "pubDate": "Mon, 14 Dec 2026 11:30:00 -0500",
+    "isoDate": "2026-12-14T16:30:00.000Z",
+    "content": "<P><A href=\"https://www.techmeme.com/261214/p01#a261214p01\" TITLE=\"Techmeme permalink\">Permalink</A> <A href=\"https://example.com/news/synthetic-release?id=42&amp;utm_source=techmeme\">Example Tech</A><BR><SPAN STYLE=\"font-size:1.3em;\"><B><A href=\"https://example.com/news/synthetic-release?id=42&amp;utm_source=techmeme\">Synthetic Techmeme Headline &lt;demo&gt; &amp; Release Notes</A></B></SPAN></P>"
+  },
+  {
+    "title": "Synthetic Techmeme Roundup Without External Article Link (Example Newsroom)",
+    "link": "https://www.techmeme.com/261214/p02#a261214p02",
+    "guid": "https://www.techmeme.com/261214/p02#a261214p02",
+    "pubDate": "Mon, 14 Dec 2026 11:00:00 -0500",
+    "isoDate": "2026-12-14T16:00:00.000Z",
+    "content": "<P><A href=\"https://www.techmeme.com/261214/p02#a261214p02\" TITLE=\"Techmeme permalink\">Permalink</A> Synthetic summary without a primary external bold headline link.</P>"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "row_id": 4,
+  "expected_operation_id": "wf01-exec-1055-1765786500",
+  "expected_generation": 7,
+  "expected_state": "uncertain_delivery",
+  "target_state": "retired",
+  "telegram_message_id": null,
+  "verification_note": "Operator manually inspected the target Telegram channel and confirmed message was not delivered.",
+  "operator_confirmed_process_halted": false
+}
