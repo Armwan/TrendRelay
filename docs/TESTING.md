@@ -10,7 +10,7 @@ Every automated test in TrendRelay runs locally with zero external network acces
 # 1. Regenerate the 4 inactive workflows from source helpers
 npm run build
 
-# 2. Run root unit, adapter, gate, workflow-structure, and security tests (24 tests)
+# 2. Run root unit, adapter, gate, workflow-structure, and security tests (26 tests)
 npm test
 
 # 3. Run standalone security & export hygiene scanner
@@ -26,9 +26,9 @@ git diff --check
 
 ---
 
-## 2. Test Suite Breakdown (`64` Public Automated Tests)
+## 2. Test Suite Breakdown (`66` Public Automated Tests)
 
-### Root Suite (`tests/*.test.js` — `24` tests)
+### Root Suite (`tests/*.test.js` — `26` tests)
 | Test File | Coverage |
 | --- | --- |
 | `tests/techmeme-adapter.test.js` | Structured RSS & XML normalization, canonical `post_id` extraction + deterministic URL fallback, GUID/permalink consistency, verbatim title preservation, reliable `<B><A href>` extraction vs. Layout B fallback, unsafe XML (`DOCTYPE`/`ENTITY`/`xml-stylesheet`) rejection, size caps, timestamp validation, dedup/limits, fail-closed gates, TTL-only retention, generated `WF-01`/`WF-03` graph validation |
@@ -36,7 +36,7 @@ git diff --check
 | `tests/message-format.test.js` | Readable `Asia/Tehran` timestamp formatting without milliseconds (including UTC+03:30 rollover), conservative publisher extraction vs. Techmeme fallback, HTML escaping |
 | `tests/operating-window-gate.test.js` | Unconditional fail-closed `operating_window` enforcement (rejects missing/disabled/bypassed windows, non-UTC offsets, `< 24h` retention drain, invalid budgets, pre-start and post-cutoff timestamps) inside both helper functions and sandboxed generated `WF-01`/`WF-03` code |
 | `tests/source-gate.test.js` | Scoped limited-use gate permitting bounded operation while keeping `techmeme_redistribution_approved: false` |
-| `tests/workflow-structure.test.js` | Zero direct Telegram or Data Table mutation nodes across `WF-01`/`WF-03`/`WF-04`, `retryOnFail: false`, `followRedirects: false`, zero embedded credentials, disabled `WF-02` alert, sanitized validator error handling |
+| `tests/workflow-structure.test.js` | Zero direct Telegram or Data Table mutation nodes across `WF-01`/`WF-03`/`WF-04`, `retryOnFail: false`, `followRedirects: false`, zero embedded credentials, disabled `WF-02` alert, `WF-02` `Sanitized Alert` 1-hour throttling & error-sanitization behavior, `WF-01` `Synthetic Preview` sandbox execution without `URL`/`require` globals, and sanitized validator error handling |
 | `tests/security-and-urls.test.js` | Strict HTTP(S) URL canonicalization (`utm_*`/`fbclid` stripping while preserving signed query values), delivery confirmation validation, repository secret scan + synthetic token detection |
 
 ### Coordinator Suite (`coordinator/tests/*.test.js` — `40` tests)
@@ -60,4 +60,4 @@ During engineering validation of the source architecture prior to creating this 
 - **Overlapping HTTPS Concurrency:** Five simultaneous live HTTPS requests targeting the same manifest fixture against a deployed Cloudflare Free Plan Durable Object produced `1` `200 OK` (`send_delta = 1`) and `4/4` contenders rejected with `409`.
 - **Observed Cloudflare Free Plan CPU Headroom:** Across 138 historical invocations in a 24-hour Cloudflare Dashboard window, Worker active CPU P99 was **`4.7 ms`** against the `10 ms` Free Plan CPU limit (`53%` headroom) with `0.0%` error rate; post-fix `wrangler tail` samples measured `2–4 ms` active CPU per request. *(Observed historical metrics are not an unbounded performance SLA for arbitrary payloads or traffic.)*
 - **Candidate-Starvation Fix Verification:** In a controlled multi-cycle validation against a 15-item rolling RSS feed, the bounded candidate scanner (`25 -> max 3`) skipped 4, 7, and 10 leading duplicates across consecutive cycles, published 3 unseen items per cycle, and produced `0` duplicate posts and `0` error incidents.
-- **Historical vs. Public Test Count:** The private development repository held `116` tests at the source checkpoint (including historical pre-pivot source tests not shipped here); this curated public repository runs **`64/64` verified tests** covering 100% of the distributed code and workflows.
+- **Historical vs. Public Test Count:** The private development repository held `116` tests at the source checkpoint (including historical pre-pivot source tests not shipped here); this curated public repository runs **`66/66` verified tests** (`26` root + `40` Coordinator) covering 100% of the distributed code and workflows.

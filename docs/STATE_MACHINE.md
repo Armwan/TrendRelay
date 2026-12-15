@@ -4,26 +4,26 @@ Every publication record in the Coordinator's SQLite `publications` table moves 
 
 ```mermaid
 stateDiagram-v2
-  [*] --> reserved : Atomic SQLite reservation
-  reserved --> send_in_progress : Mark external_io_dispatched=1
-  reserved --> reconciliation_required : Pre-send interruption
+  [*] --> reserved : SQLite reservation
+  reserved --> send_in_progress : Mark I/O dispatched
+  reserved --> reconciliation_required : Pre-send crash
 
-  send_in_progress --> published : Valid Telegram sendMessage ack
-  send_in_progress --> uncertain_delivery : Timeout / HTTP error / invalid ack
-  send_in_progress --> reconciliation_required : Confirmation persist failure
+  send_in_progress --> published : Valid send ack
+  send_in_progress --> uncertain_delivery : Timeout / bad ack
+  send_in_progress --> reconciliation_required : Persist error
 
-  published --> deletion_in_progress : TTL retention or admin takedown
-  deletion_in_progress --> retired : Valid deleteMessage ack + null erasure
-  deletion_in_progress --> reconciliation_required : Delete error or persist failure
+  published --> deletion_in_progress : TTL or takedown
+  deletion_in_progress --> retired : Delete ack + NULL
+  deletion_in_progress --> reconciliation_required : Delete error
 
-  uncertain_delivery --> published : Admin /v1/reconcile (confirmed delivered)
-  uncertain_delivery --> retired : Admin /v1/reconcile (confirmed absent)
-  uncertain_delivery --> reconciliation_required : Escalate
+  uncertain_delivery --> published : Reconcile delivered
+  uncertain_delivery --> retired : Reconcile absent
+  uncertain_delivery --> reconciliation_required : Escalate audit
 
-  reconciliation_required --> published : Admin /v1/reconcile (verified msg_id)
-  reconciliation_required --> retired : Admin /v1/reconcile (null erasure)
+  reconciliation_required --> published : Reconcile msg_id
+  reconciliation_required --> retired : Reconcile retire
 
-  retired --> [*]
+  retired --> [*] : Terminal (NULL fields)
 ```
 
 ---

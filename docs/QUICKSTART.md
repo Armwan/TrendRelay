@@ -29,7 +29,7 @@ npm --prefix coordinator ci
 npm --prefix coordinator test
 ```
 
-Expected result: **24/24 root tests**, **40/40 Coordinator tests** (including local Cloudflare `workerd` runtime and restart recovery), and **security scan PASS**, with zero external network traffic.
+Expected result: **26/26 root tests**, **40/40 Coordinator tests** (including local Cloudflare `workerd` runtime and restart recovery), and **security scan PASS**, with zero external network traffic.
 
 ---
 
@@ -40,6 +40,7 @@ Expected result: **24/24 root tests**, **40/40 Coordinator tests** (including lo
    cp coordinator/wrangler.example.toml coordinator/wrangler.toml
    ```
 2. Edit `coordinator/wrangler.toml`:
+   - **Select your own unique Worker `name`** (replace `your-trendrelay-coordinator`) so you never accidentally overwrite an existing Worker in your Cloudflare account.
    - Set `ALLOWED_CHAT_ID` to your private Telegram channel ID (`-100xxxxxxxxxx`).
    - Optionally list any existing channel message IDs in `PROTECTED_MESSAGE_IDS` (comma-separated) that the Coordinator must never delete.
    - Keep `ALLOW_REAL_CONTENT = "false"` and `STRICT_SYNTHETIC_MANIFEST = "true"` for your initial synthetic verification.
@@ -47,10 +48,11 @@ Expected result: **24/24 root tests**, **40/40 Coordinator tests** (including lo
    ```bash
    node -e "console.log('ROUTINE:', require('crypto').randomBytes(32).toString('hex')); console.log('ADMIN:  ', require('crypto').randomBytes(32).toString('hex'));"
    ```
-4. Authenticate Wrangler and upload the three Worker Secrets:
+4. Authenticate Wrangler, verify the active Cloudflare account (`npx wrangler whoami`), and upload the three Worker Secrets:
    ```bash
    cd coordinator
    npx wrangler login
+   npx wrangler whoami
    npx wrangler secret put COORDINATOR_API_KEY
    npx wrangler secret put COORDINATOR_ADMIN_API_KEY
    npx wrangler secret put TELEGRAM_BOT_TOKEN

@@ -6,10 +6,15 @@ TrendRelay prioritizes explicit, verifiable engineering guarantees over overstat
 
 ## 1. External Delivery Semantics (No Exactly-Once Guarantee)
 
-Because Telegram's Bot API does not provide transactional two-phase commit or server-side idempotency keys on `sendMessage`, **no client can guarantee mathematical exactly-once external delivery** across arbitrary network partitions. TrendRelay guarantees:
+Because Telegram's Bot API does not provide transactional two-phase commit or server-side idempotency keys on `sendMessage`, TrendRelay does **not** guarantee exactly-once external delivery across network timeouts or connection drops. Instead, TrendRelay enforces:
 - **At-most-one automatic attempt** per reserved item (zero blind retries),
 - **Single-writer serialization** across all callers, and
 - **Fail-closed halting** (`uncertain_delivery` + locked `mutation_guard`) whenever a Telegram acknowledgement is missing, malformed, timed out, or mismatched, requiring explicit operator reconciliation via `POST /v1/reconcile`.
+
+## 1a. Deduplication Window & Request-Size Boundaries
+
+- **Deduplication after TTL erasure:** SQLite `UNIQUE(post_id)` and `UNIQUE(article_key)` constraints prevent duplicate sends for all active and unresolved records (up to the 24-hour TTL). Once a record is retired (via 24-hour TTL retention or manual takedown), its `post_id` and `article_key` are explicitly set to `NULL` so source identifiers are not retained indefinitely; items older than 24 hours are excluded by the `MAX_NEWS_AGE_HOURS` (`24h`) age filter rather than permanent historical key storage.
+- **Candidate count vs. 32 KiB body & CPU limits:** `MAX_CANDIDATES_PER_REQUEST = 25` is an upper bound on candidate item count, not a guarantee that any arbitrary 25-item payload fits within `MAX_BODY_BYTES = 32 KiB` or the `10 ms` Cloudflare Workers Free Plan CPU limit. Compact normalized batches from `WF-01` typically remain well below `32 KiB`, while oversized payloads (for example, 25 items containing long raw HTML descriptions or near-maximum URL/title lengths) are rejected fail-closed with `413 PAYLOAD_TOO_LARGE`.
 
 ---
 

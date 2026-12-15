@@ -44,13 +44,14 @@ This document records the core architectural decisions behind TrendRelay, the al
 - **Decision:** Transition retired rows to `state = 'retired'` with all four source/delivery columns explicitly set to `NULL` while preserving `reserved_at` and `utc_day`. Purge `retired` rows only on subsequent UTC days (`utc_day < today`).
 - **Consequences:**
   - *Positive:* Same-day UTC daily budgets remain conservative and tamper-resistant while stale source identifiers are erased immediately upon verified deletion.
+  - *Trade-off:* Because `post_id` and `article_key` are erased to `NULL` on retirement, SQLite `UNIQUE` deduplication applies across the active retention window (and unresolved states) rather than permanently; items older than 24 hours are excluded by `MAX_NEWS_AGE_HOURS` (`24h`).
 
 ---
 
 ## ADR-005: Bounded Candidate Scanning Before Per-Cycle Publication Caps
 
 - **Context:** During live validation, `WF-01` truncated normalized RSS candidates with `.slice(0, max_posts_per_cycle)` (`3`) prior to calling `/v1/publish`, and Coordinator validation rejected batches larger than `maxPostsPerCycle`. When the top 3 items of a 15-item rolling RSS feed had already been published, subsequent scheduled cycles returned `HTTP 200 OK` with `0` publications while starving 11 unseen eligible items at ranks 4–15.
-- **Decision:** Decouple **bounded candidate scan size** (`MAX_CANDIDATES_PER_REQUEST = 25`, compatible with the `32 KiB` body cap and `10 ms` CPU budget) from **maximum actual publications per cycle** (`MAX_POSTS_PER_CYCLE = 3`). `WF-01` forwards up to `25` normalized candidates; the Coordinator sorts deterministically newest-first, skips durable and intra-batch duplicates, scans deeper into the batch, and stops immediately upon reaching `3` publications, exhausting the UTC daily budget, or hitting an uncertain delivery.
+- **Decision:** Decouple **bounded candidate scan size** (`MAX_CANDIDATES_PER_REQUEST = 25`) from **maximum actual publications per cycle** (`MAX_POSTS_PER_CYCLE = 3`). `WF-01` forwards up to `25` compact normalized candidates (without raw HTML descriptions); the Coordinator enforces `MAX_BODY_BYTES = 32 KiB` independently, sorts deterministically newest-first, skips durable and intra-batch duplicates, scans deeper into the batch, and stops immediately upon reaching `3` publications, exhausting the UTC daily budget, or hitting an uncertain delivery.
 - **Consequences:**
   - *Positive:* Eliminates publication starvation without increasing the 3-post-per-cycle cap or duplicating publication state inside n8n.
-  - *Negative:* Slightly larger request payloads (~10–12 KiB for 25 normalized items, still well within the `32 KiB` limit).
+  - *Negative:* Candidate count (`25`) does not guarantee that every worst-case batch with very long titles/URLs or raw HTML fits inside `32 KiB` (`413 PAYLOAD_TOO_LARGE`) or `10 ms` Free Plan CPU; callers must send compact normalized fields and monitor Worker CPU metrics.

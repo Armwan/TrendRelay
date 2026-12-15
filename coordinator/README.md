@@ -35,10 +35,11 @@ Runs all **40 automated tests**, including unit/SQLite state-machine suites and 
 
 ## Deployment to Your Own Cloudflare Account
 
-1. Copy [`wrangler.example.toml`](wrangler.example.toml) to `wrangler.toml` (gitignored) and set `ALLOWED_CHAT_ID`.
-2. Provision distinct secrets via Wrangler:
+1. Copy [`wrangler.example.toml`](wrangler.example.toml) to `wrangler.toml` (gitignored), **change `name = "your-trendrelay-coordinator"` to your own unique Worker name**, and set `ALLOWED_CHAT_ID`.
+2. Authenticate and verify the target Cloudflare account before provisioning secrets or deploying (so you never accidentally overwrite an existing Worker):
    ```bash
    npx wrangler login
+   npx wrangler whoami
    npx wrangler secret put COORDINATOR_API_KEY
    npx wrangler secret put COORDINATOR_ADMIN_API_KEY
    npx wrangler secret put TELEGRAM_BOT_TOKEN

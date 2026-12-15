@@ -15,7 +15,7 @@
 
 It separates stateless workflow orchestration from authoritative mutation ownership so that scheduled publishers, manual runs, and retention maintenance jobs cannot race each other, bypass publication limits, emit duplicate Telegram posts, or blindly retry ambiguous network failures.
 
-> **Status (`v0.9.0-beta.1`):** Engineering beta distribution. All included workflows ship **inactive**, schedules are **disabled**, and real-content publication gates **fail closed** by default. TrendRelay does **not** grant third-party content redistribution rights and does **not** claim mathematically impossible exactly-once external delivery over HTTP; instead, it guarantees single-writer serialization, persistent reservation before send, and fail-closed halting on uncertain acknowledgements.
+> **Status (`v0.9.0-beta.1`):** Engineering beta distribution. All included workflows ship **inactive**, schedules are **disabled**, and real-content publication gates **fail closed** by default. TrendRelay does **not** grant third-party content redistribution rights and does **not** guarantee exactly-once external delivery over HTTP; instead, it enforces single-writer serialization, persistent reservation before send, zero automatic retries, and fail-closed halting on uncertain acknowledgements.
 
 ---
 
@@ -60,8 +60,8 @@ TrendRelay solves these problems by making a **single named SQLite-backed Cloudf
 - **Single-Writer SQLite Durable Object:** A singleton `mutation_guard` row with monotonic `generation` fencing and `ctx.storage.transactionSync()` serializes all publishing, retention, and administrative operations.
 - **Transactional Reservation Before External I/O:** Every candidate is atomically reserved (`reserved` → `send_in_progress`) in SQLite before any HTTPS call is dispatched to `api.telegram.org`, without holding an open SQLite transaction across network I/O.
 - **Fail-Closed Uncertain Delivery:** Missing, malformed, timed-out, or mismatched-chat acknowledgements transition the row to `uncertain_delivery`, lock `mutation_guard` with an unresolved reason, and halt further writes until an operator reconciles the state via `POST /v1/reconcile`.
-- **Dual-Key Persistent Deduplication:** Enforces `UNIQUE` constraints on both canonical `post_id` and normalized `article_key` (stripping tracking parameters such as `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid` while preserving meaningful query parameters).
-- **Bounded Candidate Scanning:** Distinguishes the bounded candidate scan batch (`MAX_CANDIDATES_PER_REQUEST = 25`) from the hard per-cycle publication cap (`MAX_POSTS_PER_CYCLE = 3`), preventing top-ranked duplicates from starving unseen stories.
+- **Dual-Key Active Deduplication & Retention Erasure:** Enforces `UNIQUE` constraints on both canonical `post_id` and normalized `article_key` (stripping tracking parameters such as `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid` while preserving meaningful query parameters) for all active and unresolved rows (`reserved`, `send_in_progress`, `published`, `uncertain_delivery`, `reconciliation_required`). After 24-hour TTL retirement or takedown, source identifiers are explicitly erased to `NULL`, and items older than 24 hours are excluded by `MAX_NEWS_AGE_HOURS`.
+- **Bounded Candidate Scanning:** Distinguishes the candidate-count ceiling (`MAX_CANDIDATES_PER_REQUEST = 25`) from the hard per-cycle publication cap (`MAX_POSTS_PER_CYCLE = 3`), preventing top-ranked duplicates from starving unseen stories. Candidate batches remain separately bounded by the `32 KiB` streaming JSON body limit (`MAX_BODY_BYTES`) and Worker CPU budget; oversized payloads fail closed with `413 PAYLOAD_TOO_LARGE`.
 - **Scoped Request Idempotency:** Every mutating call is keyed by `request_id + route_scope + sha256(payload)`. Exact replays return the cached response without duplicate sends; cross-route or modified-payload reuse is rejected with `409`.
 - **Least-Privilege Auth Separation:** Routine endpoints use `COORDINATOR_API_KEY`; recovery (`/v1/reconcile`), QA cleanup (`/v1/qa/cleanup`, `/v1/admin/delete-synthetic-qa`), and audited takedown (`/v1/admin/takedown`) require a distinct `COORDINATOR_ADMIN_API_KEY`.
 - **Bounded Operating Windows:** Both n8n gates and the Coordinator enforce explicit UTC start, publish-cutoff, and maintenance-drain timestamps (`>= 24h` retention drain after publishing stops) with fail-closed defaults.
@@ -181,29 +181,29 @@ The Coordinator enforces explicit allowed state transitions (`ALLOWED_TRANSITION
 
 ```mermaid
 stateDiagram-v2
-  [*] --> reserved : Atomic SQLite reservation
-  reserved --> send_in_progress : Mark external_io_dispatched=1
-  reserved --> reconciliation_required : Pre-send interruption / admin recovery
+  [*] --> reserved : SQLite reservation
+  reserved --> send_in_progress : Mark I/O dispatched
+  reserved --> reconciliation_required : Pre-send crash
 
-  send_in_progress --> published : Valid Telegram sendMessage ack persisted
-  send_in_progress --> uncertain_delivery : Timeout / network error / invalid ack
-  send_in_progress --> reconciliation_required : Confirmation persistence failure
+  send_in_progress --> published : Valid send ack
+  send_in_progress --> uncertain_delivery : Timeout / bad ack
+  send_in_progress --> reconciliation_required : Persist error
 
-  published --> deletion_in_progress : 24h TTL retention or admin takedown
-  deletion_in_progress --> retired : Valid deleteMessage ack + explicit-null erasure
-  deletion_in_progress --> reconciliation_required : Delete failure or persist error
+  published --> deletion_in_progress : TTL or takedown
+  deletion_in_progress --> retired : Delete ack + NULL
+  deletion_in_progress --> reconciliation_required : Delete error
 
-  uncertain_delivery --> published : Admin /v1/reconcile (verified delivered + msg_id)
-  uncertain_delivery --> retired : Admin /v1/reconcile (verified not delivered)
-  uncertain_delivery --> reconciliation_required : Escalate for operator audit
+  uncertain_delivery --> published : Reconcile delivered
+  uncertain_delivery --> retired : Reconcile absent
+  uncertain_delivery --> reconciliation_required : Escalate audit
 
-  reconciliation_required --> published : Admin /v1/reconcile (verified msg_id)
-  reconciliation_required --> retired : Admin /v1/reconcile (explicit-null erasure)
+  reconciliation_required --> published : Reconcile msg_id
+  reconciliation_required --> retired : Reconcile retire
 
-  retired --> [*] : Terminal (source fields NULL; utc_day kept for daily budget)
+  retired --> [*] : Terminal (NULL fields)
 ```
 
-- **Explicit-null erasure:** Retiring a row sets `post_id = NULL`, `article_key = NULL`, `telegram_message_id = NULL`, and `publication_timestamp = NULL` while preserving `reserved_at` and `utc_day` so the UTC daily budget cannot be reset by deleting posts.
+- **Explicit-null erasure & deduplication scope:** Retiring a row sets `post_id = NULL`, `article_key = NULL`, `telegram_message_id = NULL`, and `publication_timestamp = NULL` while preserving `reserved_at` and `utc_day` so same-day UTC budget accounting cannot be reset by deleting posts. SQLite's `UNIQUE(post_id)` and `UNIQUE(article_key)` indexes deduplicate across active and unresolved rows; once a row's source fields are erased after the 24-hour TTL, duplicate rejection past 24 hours relies on the `MAX_NEWS_AGE_HOURS` (`24h`) age filter rather than permanent historical storage.
 - **No automatic unlock on lease expiry:** If `external_io_dispatched === 1` or any row sits in an unresolved state (`reserved`, `send_in_progress`, `uncertain_delivery`, `deletion_in_progress`, `reconciliation_required`), the singleton `mutation_guard` stays closed even after `expires_at` passes until administrative reconciliation completes and bumps `generation`.
 
 See [`docs/STATE_MACHINE.md`](docs/STATE_MACHINE.md) for full transition preconditions and recovery runbooks.
@@ -237,7 +237,7 @@ An operational defect discovered during live pilot validation demonstrated why t
 
 - **Before (Starvation Defect):** `WF-01` sliced normalized RSS items to `.slice(0, max_posts_per_cycle)` (`3`) before calling the Coordinator, and the Coordinator rejected batches larger than `3`. Whenever the top three items in a rolling 15-item RSS feed were already published, every scheduled cycle returned `HTTP 200 OK` with `0` publications while starving eligible unseen stories at ranks 4–15.
 - **After (Bounded Authoritative Scanning):**
-  - `MAX_CANDIDATES_PER_REQUEST = 25` bounds the input batch (well within the `32 KiB` body limit and Cloudflare Free Plan CPU ceiling).
+  - `MAX_CANDIDATES_PER_REQUEST = 25` sets the maximum candidate item count per request. Note that this item cap is distinct from the `32 KiB` serialized JSON body limit (`MAX_BODY_BYTES`) and Worker CPU budget—not every worst-case 25-item batch with maximum-length fields or raw HTML is guaranteed to fit inside `32 KiB` or `10 ms` CPU; `WF-01` therefore sends compact normalized fields (omitting raw HTML descriptions), and oversized requests fail closed with `413 PAYLOAD_TOO_LARGE`.
   - `MAX_POSTS_PER_CYCLE = 3` remains the hard ceiling on actual Telegram deliveries per cycle.
   - `MAX_POSTS_PER_DAY = 30` remains the hard UTC daily budget across all reserved, confirmed, retired, and uncertain rows.
   - Inside the single-writer mutation guard, the Coordinator deterministically sorts candidates newest-first, checks both `post_id` and normalized `article_key` (including intra-batch duplicates), skips duplicates, continues scanning deeper into the batch, and stops immediately upon publishing `3` new items, exhausting the daily budget, or encountering an uncertain delivery.
@@ -279,15 +279,19 @@ npm --prefix coordinator test
 cp coordinator/wrangler.example.toml coordinator/wrangler.toml
 ```
 
-Edit `coordinator/wrangler.toml` (gitignored) and set `ALLOWED_CHAT_ID` to your own private Telegram channel ID (`-100xxxxxxxxxx`). Keep `ALLOW_REAL_CONTENT = "false"` and `STRICT_SYNTHETIC_MANIFEST = "true"` for initial synthetic verification.
+Edit `coordinator/wrangler.toml` (gitignored):
+- Change `name = "your-trendrelay-coordinator"` to your own unique Worker name so you do not accidentally deploy over an existing Worker.
+- Set `ALLOWED_CHAT_ID` to your own private Telegram channel ID (`-100xxxxxxxxxx`).
+- Keep `ALLOW_REAL_CONTENT = "false"` and `STRICT_SYNTHETIC_MANIFEST = "true"` for initial synthetic verification.
 
-### 3. Generate and Provision Worker Secrets
+### 3. Verify Target Cloudflare Account & Provision Worker Secrets
 
-Generate two distinct 256-bit random secrets (never reuse the routine key as the admin key):
+Generate two distinct 256-bit random secrets (never reuse the routine key as the admin key), verify your active Cloudflare account with `npx wrangler whoami`, then upload secrets and deploy:
 
 ```bash
 cd coordinator
 npx wrangler login
+npx wrangler whoami
 npx wrangler secret put COORDINATOR_API_KEY
 npx wrangler secret put COORDINATOR_ADMIN_API_KEY
 npx wrangler secret put TELEGRAM_BOT_TOKEN
@@ -357,11 +361,11 @@ All tests run locally with zero external network calls, zero live Telegram traff
 
 | Suite | Command | Public Repo Count | Coverage |
 | --- | --- | --- | --- |
-| Root unit & workflow suite | `npm test` | **24 passing** | RSS normalization, URL canonicalization, HTML escaping, Asia/Tehran timestamp formatting, publisher extraction, bounded candidate batching, fail-closed operating-window and source gates, generated workflow graph validation, security scan |
+| Root unit & workflow suite | `npm test` | **26 passing** | RSS normalization, URL canonicalization, HTML escaping, Asia/Tehran timestamp formatting, publisher extraction, bounded candidate batching, fail-closed operating-window and source gates, `WF-01` synthetic preview sandbox execution, `WF-02` sanitized alert 1-hour throttling, generated workflow graph validation, security scan |
 | Coordinator & SQLite DO suite | `npm --prefix coordinator test` | **40 passing** | Single-writer locking, same-owner reacquisition block, lease-expiry fail-closed protection, candidate scanning (10 scenarios), dual-key dedup, daily budget caps, uncertain-delivery halting, scoped admin reconciliation + audit log, audited takedown, transport timeouts/redirects/64 KB cap, plus **local Cloudflare `workerd` runtime and restart recovery** |
 | Security & hygiene check | `npm run security` | **PASS** | Secret/token regex scan, zero embedded workflow credentials, zero pinned data, inactive/disabled workflow defaults, no committed `.env` / `.dev.vars` / `wrangler.toml` |
 
-**Total verified public automated suite: `64/64` passing tests.** *(The private development repository held 116 tests at the source checkpoint, which additionally included historical pre-pivot source tests excluded from this focused public distribution.)*
+**Total verified public automated suite: `66/66` passing tests.** *(The private development repository held 116 tests at the source checkpoint, which additionally included historical pre-pivot source and prototype harness tests excluded from this focused public distribution.)*
 
 For detailed test methodology and sanitized historical validation findings (including observed `4.7 ms` P99 Worker CPU under the `10 ms` Free Plan limit and live multi-writer `409` contention testing), see [`docs/TESTING.md`](docs/TESTING.md).
 

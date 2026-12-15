@@ -17,5 +17,5 @@ Initial public engineering beta release of the curated, standalone TrendRelay di
 
 ### Workflows, Testing & Documentation
 - Generated four sanitized, inactive, importable n8n workflows (`WF-01` News Publisher, `WF-02` Error Handler, `WF-03` Retention Maintenance, `WF-04` Synthetic Smoke Test) with zero direct Telegram credentials.
-- Included **64 automated regression tests** (`24` root + `40` Coordinator including local Cloudflare `workerd` runtime and cold-restart SQLite recovery) plus an automated repository security scanner and GitHub Actions CI workflow.
+- Included **66 automated regression tests** (`26` root + `40` Coordinator including local Cloudflare `workerd` runtime and cold-restart SQLite recovery) plus an automated repository security scanner and GitHub Actions CI workflow.
 - Published complete engineering documentation, Architecture Decision Records (ADRs), and original SVG architecture and workflow diagrams.

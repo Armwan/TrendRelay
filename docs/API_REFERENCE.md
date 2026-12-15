@@ -48,7 +48,7 @@ Returns sanitized operational health, daily budget accounting, operating-window 
 ```
 
 ### `POST /v1/publish`
-Validates up to `MAX_CANDIDATES_PER_REQUEST` (`25`) candidates, sorts deterministically newest-first, skips durable and intra-batch `post_id`/`article_key` duplicates, reserves and publishes up to `MAX_POSTS_PER_CYCLE` (`3`) unseen items within the UTC daily budget (`30`), and halts fail-closed on any uncertain delivery.
+Validates up to `MAX_CANDIDATES_PER_REQUEST` (`25`) candidates within the `32 KiB` serialized body cap (`413 PAYLOAD_TOO_LARGE` if exceeded; item count does not guarantee that worst-case payloads with long titles/URLs or raw HTML fit inside `32 KiB` or `10 ms` CPU), sorts deterministically newest-first, skips active/unresolved durable and intra-batch `post_id`/`article_key` duplicates (retired rows clear `post_id`/`article_key` to `NULL` after 24h TTL or takedown deletion, with `MAX_NEWS_AGE_HOURS` guarding older reposts), reserves and publishes up to `MAX_POSTS_PER_CYCLE` (`3`) unseen items within the UTC daily budget (`30`), and halts fail-closed on any uncertain delivery.
 
 - **Example request:** [`examples/publish-request.json`](../examples/publish-request.json)
 - **Example response:** [`examples/publish-response.json`](../examples/publish-response.json)

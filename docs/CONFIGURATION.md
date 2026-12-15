@@ -17,7 +17,7 @@ Used as the template embedded in `WF-01` (`Source Configuration`) and `WF-03` (`
 | `filters.max_age_hours` | `24` | Maximum eligible item age in hours |
 | `publishing.max_posts_per_cycle` | `3` | Maximum new Telegram posts per execution cycle (Coordinator hard cap `<= 3`) |
 | `publishing.max_posts_per_day` | `30` | Maximum UTC daily publication slots (Coordinator hard cap `<= 30`) |
-| `publishing.max_candidates_per_request` | `25` | Maximum normalized candidates sent to Coordinator for deduplication scanning (`1..25`) |
+| `publishing.max_candidates_per_request` | `25` | Maximum normalized candidates sent to Coordinator for deduplication scanning (`1..25` item count; distinct from the `32 KiB` serialized JSON body limit) |
 | `ai_processing` / `translation` | `false` / `false` | Explicitly disabled by design |
 | `mode` | `"synthetic"` | `"synthetic"` runs offline preview in `WF-01`; `"production"` enforces all gates |
 | `techmeme_access_approved` | `false` | Operator attestation for bounded RSS access |
@@ -41,7 +41,7 @@ Used as the template embedded in `WF-01` (`Source Configuration`) and `WF-03` (`
 
 ## 2. Coordinator Bindings (`coordinator/wrangler.example.toml`)
 
-Copy `coordinator/wrangler.example.toml` to gitignored `coordinator/wrangler.toml` before deploying.
+Copy `coordinator/wrangler.example.toml` to gitignored `coordinator/wrangler.toml` before deploying. Replace `name = "your-trendrelay-coordinator"` with your own unique Worker name and verify your target Cloudflare account with `npx wrangler whoami` before running `npx wrangler deploy` so you never overwrite an existing Worker.
 
 | Variable | Default in Example | Purpose |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Copy `coordinator/wrangler.example.toml` to gitignored `coordinator/wrangler.tom
 | `OPERATING_PUBLISH_END_AT_UTC` | `""` | Server-enforced UTC ISO-8601 (`...Z`) publish cutoff (`403 OPERATING_PUBLISH_WINDOW_EXPIRED`) |
 | `OPERATING_MAINTENANCE_END_AT_UTC` | `""` | Server-enforced UTC ISO-8601 (`...Z`) drain deadline (`>= 24h` after publish cutoff) |
 | `MAX_POSTS_PER_CYCLE` | `"3"` | Clamped `1..3` |
-| `MAX_CANDIDATES_PER_REQUEST` | `"25"` | Clamped `maxPostsPerCycle..25` |
+| `MAX_CANDIDATES_PER_REQUEST` | `"25"` | Clamped `maxPostsPerCycle..25` (item-count cap only; serialized request bodies remain capped at `32 KiB` / `413 PAYLOAD_TOO_LARGE` and subject to Worker CPU limits) |
 | `MAX_POSTS_PER_DAY` | `"30"` | Clamped `1..30` |
 | `MAX_NEWS_AGE_HOURS` | `"24"` | Minimum `1` |
 | `RETENTION_TTL_HOURS` | `"24"` | Minimum `0` |

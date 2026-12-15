@@ -10,8 +10,10 @@ This guide covers safe deployment of the Cloudflare Coordinator and n8n workflow
 2. **Prepare Telegram channel:** Create a private channel, add your bot as administrator with **Post Messages** and **Delete Messages** only, and record the `-100xxxxxxxxxx` channel ID.
 3. **Provision Cloudflare Coordinator:**
    - Copy `coordinator/wrangler.example.toml` → `coordinator/wrangler.toml`.
+   - **Select your own unique Worker `name`** (replace `your-trendrelay-coordinator`) so you do not accidentally deploy over an existing Worker.
    - Set `ALLOWED_CHAT_ID` and any `PROTECTED_MESSAGE_IDS`.
    - Keep `ALLOW_REAL_CONTENT = "false"` and `STRICT_SYNTHETIC_MANIFEST = "true"`.
+   - Verify the target Cloudflare account with `npx wrangler whoami` (run `npx wrangler login` first if needed).
    - Upload `COORDINATOR_API_KEY`, `COORDINATOR_ADMIN_API_KEY`, and `TELEGRAM_BOT_TOKEN` via `npx wrangler secret put`.
    - Deploy via `npx wrangler deploy`.
 4. **Verify status endpoint:**

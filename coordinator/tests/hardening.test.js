@@ -10,8 +10,8 @@ import { validatePublishRequest } from '../src/validation.js';
 import { authenticateRequest, readBoundedJsonBody, sha256Hex } from '../src/authentication.js';
 import { createTelegramTransport } from '../src/telegram-transport.js';
 
-const ROUTINE_KEY = 'routine-secret-key-0123456789abcdef012345';
-const ADMIN_KEY = 'admin-reconcile-key-fedcba98765432109876';
+const ROUTINE_KEY = 'test-routine-fixture-key-aaaaaaaaaaaaaaaa';
+const ADMIN_KEY = 'test-admin-fixture-key-bbbbbbbbbbbbbbbbbb';
 const ALLOWED_CHAT_ID = '-1001234567890';
 const MOCK_TOKEN = 'synthetic-mock-token';
 

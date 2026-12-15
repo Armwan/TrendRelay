@@ -6,7 +6,7 @@
 - Cloudflare Workers + SQLite-backed Durable Object single-writer Coordinator (`TrendRelayCoordinator`).
 - Bounded candidate scanning (`25` candidates → hard cap `3` publications/cycle, `30`/UTC day) and dual-key `post_id`/`article_key` deduplication.
 - Fail-closed uncertain-delivery halting, audited `/v1/reconcile`, 24-hour TTL retention with explicit-null source-field erasure, and audited `/v1/admin/takedown`.
-- Bounded UTC operating windows (`>= 24h` retention drain), sanitized `publish_cycle` observability, 64 automated tests (including local `workerd`), and GitHub Actions CI.
+- Bounded UTC operating windows (`>= 24h` retention drain), sanitized `publish_cycle` observability, 66 automated tests (including local `workerd`), and GitHub Actions CI.
 
 ## Planned Enhancements (Not Yet Implemented)
 

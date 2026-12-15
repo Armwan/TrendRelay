@@ -1,11 +1,16 @@
 # Copy this file to coordinator/wrangler.toml before deploying to your own Cloudflare account.
 # Do NOT commit coordinator/wrangler.toml with private channel IDs or active operating windows.
+#
+# IMPORTANT — Prevent accidental overwrites:
+# 1. Replace `name` below with your own unique Cloudflare Worker name (lowercase letters, digits, hyphens).
+# 2. Run `npx wrangler whoami` to confirm the active Cloudflare account before running `npx wrangler deploy`.
+#
 # Provision secrets exclusively via `npx wrangler secret put`:
 #   - COORDINATOR_API_KEY
 #   - COORDINATOR_ADMIN_API_KEY
 #   - TELEGRAM_BOT_TOKEN
 
-name = "trendrelay-coordinator"
+name = "your-trendrelay-coordinator"
 main = "src/worker.js"
 compatibility_date = "2026-12-13"
 compatibility_flags = ["nodejs_compat"]
